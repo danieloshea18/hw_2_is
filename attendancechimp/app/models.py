@@ -26,8 +26,6 @@ import string
 import random
 import zoneinfo
 import uuid
-from PIL import Image
-from pyzbar.pyzbar import decode
 
 logger = logging.getLogger(__name__) # set up tracking, auditing, and debugging
                                                                # allows using logger.warning(), logger.error(), 
@@ -131,6 +129,8 @@ def is_student(user):
 def decodeQR(image):
     """Decodes a QR code from an image file returning the QR code's text if possible"""
     try:
+        from PIL import Image
+        from pyzbar.pyzbar import decode
         img = Image.open(image)
         codes = decode(img)
 
