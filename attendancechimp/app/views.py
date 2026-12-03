@@ -93,9 +93,22 @@ def create_user(request):
 
     user = User.objects.create_user(username=user_name, email=email, password=password)
     if indv_role.strip().lower() in ('0', 'false', 'no', 'instructor'):
-        InstructorProfile.objects.create(user=user)
+        InstructorProfile.objects.create(
+            user=user,
+            instructor_id=user.id,
+            first_name="",
+            last_name="",
+            department="",
+            email=email[:25]
+        )   
     else:
-        StudentProfile.objects.create(user=user)
+        StudentProfile.objects.create(
+            user=user,
+            student_id=user.id,
+            first_name="",
+            last_name="",
+            email=email
+        )
     
     login(request, user)
     return HttpResponse("New User created.", status=200)
@@ -179,6 +192,8 @@ def create_lecture(request):
     
     choice = request.POST.get('choice') or request.POST.get('course') or request.POST.get('course_id')
     course = (Course.objects.filter(course=choice).first() or Course.objects.filter(course_title=choice).first())
+    if course is None and choice and str(choice).isdigit():
+        course = Course.objects.filter(pk=int(choice)).first()
     if course is None:
         return HttpResponse("Course does not exist.", status=404)
     
