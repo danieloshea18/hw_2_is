@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login
 from django.utils import timezone
+from django.db import IntegrityError
 from datetime import datetime
 import zoneinfo
 import json
@@ -91,7 +92,7 @@ def create_user(request):
         return HttpResponseBadRequest("Username already taken")
 
     user = User.objects.create_user(username=user_name, email=email, password=password)
-    if indv_role in ('0', 'instructor'):
+    if indv_role.strip().lower() in ('0', 'false', 'no', 'instructor'):
         InstructorProfile.objects.create(user=user)
     else:
         StudentProfile.objects.create(user=user)
@@ -184,11 +185,14 @@ def create_lecture(request):
     qrdata = request.POST.get('qrdata')
     if not qrdata:
         qrdata = load_qr_data(16)
-    Lecture.objects.create(
-        course_id=course,
-        date=timezone.now().date(),
-        qr_identifier=qrdata
-    )
+    try:
+        Lecture.objects.create(
+            course_id=course,
+            date=timezone.localdate(),
+            qr_identifier=qrdata
+        )
+    except IntegrityError:
+        return HttpResponse("Error: QR identifier is already being used.", status=400)
     
     return HttpResponse("You have successfully created a new lecture", status=200)
 
@@ -205,6 +209,7 @@ def create_qr_code_upload(request):
         return HttpResponse("Error: imageUpload file is missing.", status=400)
     
     qr_data = decodeQR(image_file)
+    image_file.seek(0)
     lecture = None
     if qr_data:
         lecture = Lecture.objects.filter(qr_identifier=qr_data).first()
