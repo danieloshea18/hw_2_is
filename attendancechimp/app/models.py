@@ -40,17 +40,17 @@ chicago_time = zoneinfo.ZoneInfo("America/Chicago")
 class InstructorProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
     instructor_id = models.IntegerField(primary_key=True)
-    last_name = models.CharField(max_length=256, null=False)
-    first_name = models.CharField(max_length=256, null=False)
-    department = models.CharField(max_length=256, null=False)
-    email = models.CharField(max_length=25, null=False)
+    last_name = models.CharField(max_length=256, null=False, default="")
+    first_name = models.CharField(max_length=256, null=False, default="")
+    department = models.CharField(max_length=256, null=False, default="")
+    email = models.CharField(max_length=25, null=False, default="")
 
 class StudentProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
     student_id = models.IntegerField(primary_key=True)
-    last_name = models.CharField(max_length=256, null=False)
-    first_name = models.CharField(max_length=256, null=False)
-    email = models.CharField(max_length=256, null=False)
+    last_name = models.CharField(max_length=256, null=False, default="")
+    first_name = models.CharField(max_length=256, null=False, default="")
+    email = models.CharField(max_length=256, null=False, default="")
 
 # ---------------------------------------------------------------------------
 # Course
@@ -59,9 +59,9 @@ class StudentProfile(models.Model):
 class Course(models.Model):
     course_id = models.IntegerField(primary_key=True)
     course = models.CharField(max_length=65, unique=True, null=True, blank=True)
-    course_title = models.CharField(max_length=256, null=False)
+    course_title = models.CharField(max_length=256, null=False, default="")
     instructor = models.ForeignKey(InstructorProfile, on_delete=models.CASCADE)
-    course_schedule = models.CharField(max_length=256, null=False)
+    course_schedule = models.CharField(max_length=256, null=False, default="")
     
     sun = models.BooleanField(default=False)
     mon = models.BooleanField(default=False)
