@@ -132,7 +132,7 @@ def decodeQR(image):
     """Decodes a QR code from an image file returning the QR code's text if possible"""
     try:
         img = Image.open(image)
-        codes = decode(img, symbols=[ZBarSymbol.QRCODE]
+        codes = decode(img, symbols=[ZBarSymbol.QRCODE])
 
     except Exception:
         return None
