@@ -20,10 +20,12 @@ import io
 import uuid
 import random
 import logging
+import secrets
+import string
 
 from .models import (InstructorProfile, StudentProfile, Course, Enrollment,
                       Lecture, QRCodeUpload, getUploadsForCourse,
-                      is_instructor, is_student)
+                      is_instructor, is_student, decodeQR)
 
 CDT = zoneinfo.ZoneInfo("America/Chicago")
 logger = logging.getLogger(__name__)
@@ -161,6 +163,11 @@ def create_course(request):
     
     return HttpResponse("You have successfully created a course.", status=200)
 
+def load_qr_data(length=16):
+    """Generates 16 random ASCII characters"""
+    characters = string.ascii_letters + string.digits
+    return "".join(secrets.choice(characters) for i in range(length))
+
 @csrf_exempt
 def create_lecture(request):
     """Creates a new lecture linked to a particular course"""
@@ -174,10 +181,13 @@ def create_lecture(request):
     if course is None:
         return HttpResponse("Course does not exist.", status=404)
     
+    qrdata = request.POST.get('qrdata')
+    if not qrdata:
+        qrdata = load_qr_data(16)
     Lecture.objects.create(
         course_id=course,
         date=timezone.now().date(),
-        qr_identifier=str(uuid.uuid4())
+        qr_identifier=qrdata
     )
     
     return HttpResponse("You have successfully created a new lecture", status=200)
@@ -194,26 +204,10 @@ def create_qr_code_upload(request):
     if not image_file:
         return HttpResponse("Error: imageUpload file is missing.", status=400)
     
+    qr_data = decodeQR(image_file)
     lecture = None
-    try:
-        from PIL import Image
-        from pyzbar.pyzbar import decode
-        image = Image.open(image_file)
-        decoded_img = decode(image)
-        if decoded_img:
-            qr_data = decoded_img[0].data.decode("utf-8").strip()
-            lecture = Lecture.objects.filter(qr_identifier=qr_data).first()
-            if lecture is None:
-                logger.warning("QR has no assigned lecture: %s", qr_data)
-        else:
-            logger.warning("Uploaded image doesn't contain a proper QR code")
-        image_file.seek(0)
-    except Exception as e:
-        logger.warning("QR decode was unsuccessful: %s", e)
-        try:
-            image_file.seek(0)
-        except Exception:
-            pass
+    if qr_data:
+        lecture = Lecture.objects.filter(qr_identifier=qr_data).first()
 
     QRCodeUpload.objects.create(
         qrcode_id=str(uuid.uuid4()),
@@ -221,7 +215,10 @@ def create_qr_code_upload(request):
         lecture_id=lecture,
         picture=image_file
     )
-    return HttpResponse("Your QR code has been successfully uploaded.", status=200)
+    
+    if lecture is None:
+        return JsonResponse({"error": "Invalid QR code"}, status=400)
+    return JsonResponse({"status": "ok"}, status=200)
 
 @require_GET
 def dump_uploads(request):
