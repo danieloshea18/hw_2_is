@@ -20,8 +20,6 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import datetime, time
-from PIL import Image
-from pyzbar.pyzbar import decode, ZBarSymbol
 
 import logging
 import string
@@ -131,6 +129,8 @@ def is_student(user):
 def decodeQR(image):
     """Decodes a QR code from an image file returning the QR code's text if possible"""
     try:
+        from PIL import Image
+        from pyzbar.pyzbar import decode, ZBarSymbol
         img = Image.open(image)
         codes = decode(img, symbols=[ZBarSymbol.QRCODE])
 
