@@ -158,22 +158,25 @@ def create_course(request):
     schedule = f"{','.join(chosen_days)} {start_time}-{end_time}".strip()
     
     course_id_generator = random.randint(10000, 99999)
-    Course.objects.create(
-        course_id=course_id_generator,
-        course=course_number,
-        course_title=course_name,
-        course_schedule=schedule,
-        instructor=request.user.instructorprofile,
-        mon=mon,
-        tue=tue,
-        wed=wed,
-        thu=thu,
-        fri=fri,
-        sat=sat,
-        sun=sun,
-        start_time=start_time,
-        end_time=end_time
-    )
+    try: 
+        Course.objects.create(
+            course_id=course_id_generator,
+            course=course_number,
+            course_title=course_name,
+            course_schedule=schedule,
+            instructor=request.user.instructorprofile,
+            mon=mon,
+            tue=tue,
+            wed=wed,
+            thu=thu,
+            fri=fri,
+            sat=sat,
+            sun=sun,
+            start_time=start_time,
+            end_time=end_time
+        )
+    except IntegrityError:
+        return HttpResponse("Error: course already exists.", status=400)
     
     return HttpResponse("You have successfully created a course.", status=200)
 
@@ -200,8 +203,13 @@ def create_lecture(request):
     qrdata = request.POST.get('qrdata')
     if not qrdata:
         qrdata = load_qr_data(16)
+    
+    lecture_id_generator = random.randint(10000, 999999)
+    while Lecture.objects.filter(lecture_id=lecture_id_generator).exists():
+        lecture_id_generator = random.randint(10000, 999999)
     try:
         Lecture.objects.create(
+            lecture_id=lecture_id_generator,
             course_id=course,
             date=timezone.localdate(),
             qr_identifier=qrdata
@@ -224,7 +232,13 @@ def create_qr_code_upload(request):
         return HttpResponse("Error: imageUpload file is missing.", status=400)
     
     qr_data = decodeQR(image_file)
-    image_file.seek(0)
+    
+    if hasattr(image_file, "seek"):
+        try:
+            image_file.seek(0)
+        except Exception:
+            pass
+
     lecture = None
     if qr_data:
         lecture = Lecture.objects.filter(qr_identifier=qr_data).first()
@@ -276,9 +290,11 @@ def getUploads(request):
     upload_info = []
     for upload in getUploadsForCourse(course):
         time_stamp = upload.uploaded_at
-        if time_stamp and timezone.is_aware(time_stamp):
+        if not time_stamp:
+            continue
+        if timezone.is_aware(time_stamp):
             time_stamp = timezone.localtime(time_stamp, CDT)
-        student_user = upload.student_id.user
+        student_user = upload.student_id.user if upload.student_id else None
         upload_info.append({
             "username": student_user.username if student_user else None,
             "upload_time": time_stamp.strftime("%Y-%m-%d %H:%M:%S"),

@@ -120,6 +120,7 @@ def is_instructor(user):
     if user.is_authenticated and InstructorProfile.objects.filter(user=user).exists():
         return True
     return False
+
 def is_student(user):
     """Checks if a user is a student"""
     if user.is_authenticated and StudentProfile.objects.filter(user=user).exists():
@@ -128,11 +129,20 @@ def is_student(user):
 
 def decodeQR(image):
     """Decodes a QR code from an image file returning the QR code's text if possible"""
+    if image is None:
+        return None
     try:
         from PIL import Image
         from pyzbar.pyzbar import decode, ZBarSymbol
-        img = Image.open(image)
-        codes = decode(img, symbols=[ZBarSymbol.QRCODE])
+        
+        if hasattr(image, "seek"):
+            try:
+                image.seek(0)
+            except Exception:
+                pass
+
+        with Image.open(image) as img:
+            codes = decode(img, symbols=[ZBarSymbol.QRCODE])
 
     except Exception:
         return None
@@ -159,7 +169,10 @@ def getUploadsForCourse(course):
         if isinstance(value, time):
             return value
         if isinstance(value, str):
-            return datetime.strptime(value.strip(), "%H:%M").time()
+            try:
+                return datetime.strptime(value.strip(), "%H:%M").time()
+            except ValueError:
+                return None
         else:
             return None
     
